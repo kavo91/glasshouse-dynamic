@@ -1,3 +1,34 @@
+## Glasshouse Dynamic
+
+This is Glasshouse Dynamic, a fork of
+[rorygallagher2024/glasshouse](https://github.com/rorygallagher2024/glasshouse).
+It is upstream Glasshouse with a few additions on top. Everything below this
+section is upstream's README, unchanged.
+
+What the fork adds:
+
+- The Home wallpaper follows the real sunrise and sunset through eight phases
+  of the day.
+- Video wallpapers loop without a visible seam. They change with the time of
+  day and with the Home Assistant weather: clear, cloudy, or rain on the glass.
+  The clips themselves are not in this repository.
+- The HA bar names each climate mode, and turning an air conditioner back on
+  restores its last mode (Dry, for example) instead of a default.
+- If the Home view freezes, it reopens as Glasshouse Home before it falls back
+  to LG's Home.
+
+How updates work: a job runs every day. It merges upstream `main` into the
+`mitch` branch, runs the project's checks, and publishes a release numbered
+`vX.Y.Z.N`, where `X.Y.Z` is the upstream version and `N` counts this fork's
+builds of it. The TV's updater installs these releases from
+[Releases](https://github.com/kavo91/glasshouse-dynamic/releases). If the merge
+conflicts or a check fails, nothing is published.
+
+All credit for Glasshouse goes to its upstream authors. Fixes that are useful to
+everyone are sent upstream as pull requests.
+
+---
+
 <p align="center"><img src="docs/logo/glasshouse-512.png" width="128" alt="Glasshouse logo: a G whose top is a roof"></p>
 
 # Glasshouse
