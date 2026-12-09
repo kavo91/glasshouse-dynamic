@@ -258,7 +258,7 @@ server.listen(0, '127.0.0.1', function () {
     var item = { id: 'climate.living', label: '' };
     var text = function (mode) { return haBar.formatTile(item, { state: mode, attributes: { temperature: 22 } }, '').valueText; };
     assert.strictEqual(text('dry'), '22\u00b0 \u00b7 Dry');
-    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 Heat/Cool');
+    assert.strictEqual(text('heat_cool'), '22\u00b0 \u00b7 On');
     assert.strictEqual(text('fan_only'), '22\u00b0 \u00b7 Fan');
     assert.strictEqual(text('off'), '22\u00b0 \u00b7 Off');
     assert.strictEqual(text('eco'), '22\u00b0 \u00b7 eco', 'a mode Home Assistant does not name shows as given');

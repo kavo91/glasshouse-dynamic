@@ -525,7 +525,7 @@ function finishAction(item, r, prevState, cb) {
 function hvacModeText(mode) {
   switch (mode) {
     case 'off': return msg('srv.habar.off', 'Off');
-    case 'heat_cool': return msg('srv.habar.hvacHeatCool', 'Heat/Cool');
+    case 'heat_cool': return msg('srv.habar.on', 'On');
     case 'auto': return msg('srv.habar.hvacAuto', 'Auto');
     case 'heat': return msg('srv.habar.hvacHeat', 'Heat');
     case 'cool': return msg('srv.habar.hvacCool', 'Cool');

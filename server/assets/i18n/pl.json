@@ -4508,7 +4508,6 @@
  "srv.habar.activate": {"text": "Aktywuj", "from": "Activate"},
  "srv.habar.locked": {"text": "Zamknięte", "from": "Locked"},
  "srv.habar.now": {"text": "Teraz {temp}", "from": "Now {temp}"},
- "srv.habar.hvacHeatCool": {"from": "Heat/Cool", "text": "Grzanie/chłodzenie"},
  "srv.habar.hvacAuto": {"from": "Auto", "text": "Auto"},
  "srv.habar.hvacHeat": {"from": "Heat", "text": "Grzanie"},
  "srv.habar.hvacCool": {"from": "Cool", "text": "Chłodzenie"},

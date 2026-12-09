@@ -4290,7 +4290,6 @@
  "srv.habar.activate": {"text": "Активировать", "from": "Activate"},
  "srv.habar.locked": {"text": "Заперто", "from": "Locked"},
  "srv.habar.now": {"text": "Сейчас {temp}", "from": "Now {temp}"},
- "srv.habar.hvacHeatCool": {"from": "Heat/Cool", "text": "Обогрев/охлаждение"},
  "srv.habar.hvacAuto": {"from": "Auto", "text": "Авто"},
  "srv.habar.hvacHeat": {"from": "Heat", "text": "Обогрев"},
  "srv.habar.hvacCool": {"from": "Cool", "text": "Охлаждение"},

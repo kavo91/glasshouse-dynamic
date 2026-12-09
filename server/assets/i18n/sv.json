@@ -4266,7 +4266,6 @@
  "srv.habar.on": {"from": "On", "text": "På"},
  "srv.habar.off": {"from": "Off", "text": "Av"},
  "srv.habar.now": {"from": "Now {temp}", "text": "Nu {temp}"},
- "srv.habar.hvacHeatCool": {"from": "Heat/Cool", "text": "Värme/kyla"},
  "srv.habar.hvacAuto": {"from": "Auto", "text": "Auto"},
  "srv.habar.hvacHeat": {"from": "Heat", "text": "Värme"},
  "srv.habar.hvacCool": {"from": "Cool", "text": "Kyla"},
