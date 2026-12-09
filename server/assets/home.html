@@ -5249,6 +5249,15 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         unloadWallVideo();
         if (anim.style !== 'off' || !wallVideoSources.length) wallVideoKey = '';
         for (var blankVideo = 0; blankVideo < videoLayers.length; blankVideo++) { videoLayers[blankVideo].style.opacity = 0; videoLayers[blankVideo].style.backgroundImage = ''; }
+        // Fork (kavo91): while a preview has the decoder, the clip's first-frame picture
+        // stays as a still background instead of black.
+        var still = anim.style === 'off' && wallAvailable && !document.hidden && previewHoldsVideo() &&
+          !document.documentElement.classList.contains('resting') ? wallPosterUrl(wallVideoSources[wallVideoIndex >= 0 ? wallVideoIndex : 0]) : '';
+        if (still && videoLayers.length && slot.strength > 0) {
+          videoLayers[0].style.backgroundImage = 'url("' + still + '")';
+          videoLayers[0].style.opacity = 1;
+          if ($('wallShade')) $('wallShade').style.opacity = 1 - slot.strength;
+        }
         return;
       }
       var videoKey = wallVideoRevision;
@@ -5469,8 +5478,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * name, is shown while the clip loads, so Home is not black for those seconds; the clip
    * starts on that same frame. A clip without one loads as before.
    */
+  function wallPosterUrl(source) {
+    return typeof source === 'string' && /\.mp4(\?|$)/i.test(source) ? source.replace(/\.mp4(\?|$)/i, '.jpg$1') : '';
+  }
   function showWallPoster(video, source, strength, loadedAt) {
-    var poster = /\.mp4(\?|$)/i.test(source) ? source.replace(/\.mp4(\?|$)/i, '.jpg$1') : '';
+    var poster = wallPosterUrl(source);
     video.poster = '';
     if (!poster || !(strength > 0)) return;
     var img = new Image();
