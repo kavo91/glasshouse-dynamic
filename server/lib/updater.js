@@ -12,7 +12,8 @@ var hashFile = require('./installer').hashFile;
 var probeFetch = fetch.probeFetch;
 var execErr = fetch.execErr;
 
-var UPDATE_REPO = 'rorygallagher2024/glasshouse';
+// Fork (kavo91): updates come from the fork's releases, built daily from upstream main plus the fork's changes.
+var UPDATE_REPO = 'kavo91/glasshouse';
 // The recent releases rather than only the latest, for what each one since
 // the installed version brings.
 var UPDATE_API = 'https://api.github.com/repos/' + UPDATE_REPO + '/releases?per_page=10';
