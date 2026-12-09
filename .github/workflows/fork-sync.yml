@@ -8,7 +8,7 @@ name: Fork sync
 
 on:
   schedule:
-    - cron: '17 18 * * *'   # 04:17 in Brisbane
+    - cron: '17 */6 * * *'   # every 6 hours; a run with nothing new does nothing
   workflow_dispatch:
 
 permissions:

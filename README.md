@@ -1,31 +1,23 @@
 ## Glasshouse Dynamic
 
-This is Glasshouse Dynamic, a fork of
-[rorygallagher2024/glasshouse](https://github.com/rorygallagher2024/glasshouse).
-It is upstream Glasshouse with a few additions on top. Everything below this
-section is upstream's README, unchanged.
+A fork of [rorygallagher2024/glasshouse](https://github.com/rorygallagher2024/glasshouse).
+This section lists only what is different. Everything below it is upstream's README, unchanged.
 
-What the fork adds:
+| Area | Upstream | Glasshouse Dynamic |
+| --- | --- | --- |
+| Wallpaper times | Four fixed clock slots (morning, afternoon, evening, night) | Eight phases from the real sunrise and sunset at the Home weather place (dawn, sunrise, morning, afternoon, late, dusk, evening, night). Falls back to the clock slots when no place is set |
+| One video clip | Fades to black at the end of each loop | Loops with no fade, so a seamless clip plays without a break |
+| Video start | Black screen while the clip loads | Shows the clip's first frame at once (a `.jpg` beside the `.mp4`), then the video starts on that frame |
+| AC mode on its tile | The raw Home Assistant word, for example `heat_cool` or `fan_only` | A plain name, for example Dry or Fan; a zone in `heat_cool` reads "On" |
+| Turning an AC on | Picks the first mode in the AC's list (often Cool) | Goes back to the mode it was in before, for example Dry |
+| Frozen Home view | Falls back to LG's Home | Reopens Glasshouse Home once; falls back to LG's Home if it freezes again within 2 minutes |
+| Updates | From upstream releases | From this fork's [releases](https://github.com/kavo91/glasshouse-dynamic/releases), built every day from upstream `main` plus these changes |
 
-- The Home wallpaper follows the real sunrise and sunset through eight phases
-  of the day.
-- Video wallpapers loop without a visible seam. They change with the time of
-  day and with the Home Assistant weather: clear, cloudy, or rain on the glass.
-  The clips themselves are not in this repository.
-- The HA bar names each climate mode, and turning an air conditioner back on
-  restores its last mode (Dry, for example) instead of a default.
-- If the Home view freezes, it reopens as Glasshouse Home before it falls back
-  to LG's Home.
+The AC changes are also offered upstream as a pull request.
 
-How updates work: a job runs every day. It merges upstream `main` into the
-`mitch` branch, runs the project's checks, and publishes a release numbered
-`vX.Y.Z.N`, where `X.Y.Z` is the upstream version and `N` counts this fork's
-builds of it. The TV's updater installs these releases from
-[Releases](https://github.com/kavo91/glasshouse-dynamic/releases). If the merge
-conflicts or a check fails, nothing is published.
+**Weather video wallpaper.** The sun phases and seamless loop above make it possible to play clips that follow the time of day and the Home Assistant weather (clear, cloudy, rain on the glass). The clips and the small script that picks them run on the TV and are not in this repository.
 
-All credit for Glasshouse goes to its upstream authors. Fixes that are useful to
-everyone are sent upstream as pull requests.
+**How the daily build works.** A job merges upstream `main` into the `mitch` branch, runs the project's checks, and publishes `vX.Y.Z.N`: `X.Y.Z` is the upstream version and `N` counts this fork's builds of it. If the merge conflicts or a check fails, nothing is published and an issue is opened.
 
 ---
 
