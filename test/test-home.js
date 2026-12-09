@@ -3338,7 +3338,7 @@ step('a view that stops beating with WebAppMgr stopped gets WebAppMgr started, n
 
 // A C1 (webOS 6.4.0) brought an app back from Recent apps with sam still naming the view in front.
 step('a view that stops beating behind another app\'s window is left alone; in front it is recovered', function (done) {
-  start({ enabled: true });
+  start({ enabled: true }, { reopenHungView: true });
   home.start(function () {
     foreground(LG_HOME);
     tv.windows = [{ appId: 'netflix', windowType: '_WEBOS_WINDOW_TYPE_CARD' }];
@@ -3349,9 +3349,16 @@ step('a view that stops beating behind another app\'s window is left alone; in f
       assert.ok(taken(), 'Glasshouse Home keeps the place');
       tv.windows = [{ appId: LG_HOME, windowType: '_WEBOS_WINDOW_TYPE_CARD' }];
       home.beat();
+      tv.launched = [];
       wait(10100, function () {
-        assert.strictEqual(tv.samType, 'native', 'the view\'s own window in front: LG\'s Home given its place');
-        home.disable(function () { done(); });
+        // Fork (kavo91): the hung view in front is reopened as Glasshouse Home first.
+        assert.deepEqual(tv.launched, [LG_HOME], 'the view\'s own window in front: Glasshouse Home reopened');
+        assert.notStrictEqual(tv.samType, 'native', 'and LG\'s Home not yet given its place');
+        home.beat();
+        wait(10100, function () {
+          assert.strictEqual(tv.samType, 'native', 'hung again soon after: LG\'s Home given its place');
+          home.disable(function () { done(); });
+        });
       });
     });
   });

@@ -335,6 +335,8 @@ var LEGACY_INPUT_KEYS = ['lastInputApp', 'physicalLastInputApp'];
  */
 var BEAT_GRACE_MS = 10000;
 var FIRST_BEAT_GRACE_MS = 20000;
+// Fork (kavo91): when Home last reopened a hung view itself, and how soon a second hang goes to LG's Home.
+var reopenedAt = 0, REOPEN_AGAIN_MS = 120000, reopenHungView = false;
 /*
  * Timers stop while the TV is suspended and the wall clock does not, so a
  * heartbeat check this much later than it was set for has slept with the TV.
@@ -4443,6 +4445,21 @@ function recoverView(why, retried) {
       });
     });
   }
+  /* Fork (kavo91): a hung view is reopened as Glasshouse Home once; hung again within
+   * REOPEN_AGAIN_MS of that, LG's Home is given its place as before. */
+  if (reopenHungView && why === 'view not answering' && readConfig().enabled && webAppMgrRunning() === true &&
+      !(reopenedAt && nowMs() - reopenedAt < REOPEN_AGAIN_MS)) {
+    recovering = true;
+    reopenedAt = nowMs();
+    console.error('home: ' + why + '; reopening Glasshouse Home');
+    return luna('com.palm.webappmanager/killApp', { appId: LG_HOME }, function () {
+      launch(LG_HOME, null, function () {
+        recovering = false;
+        stopBeatWatch();
+        watchOpen(true, FIRST_BEAT_GRACE_MS);
+      });
+    });
+  }
   if (webAppMgrRunning() !== false) return toLgHome(why);
   recovering = true;
   console.error('home: ' + why + ': WebAppMgr is not running; starting it');
@@ -4922,6 +4939,8 @@ function init(opts) {
   setStartingFn = opts.setStarting || function (text, cb) { cb({ ok: true, none: true }); };
   buildId = opts.build || '';
   nowMs = opts.now || Date.now;
+  reopenedAt = 0;
+  reopenHungView = !!opts.reopenHungView;
   loadWeather();
   loadHomeInfo();
   weatherModule = opts.weather || null;
