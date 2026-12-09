@@ -5464,6 +5464,23 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     else playWallVideo(nextWallVideoIndex(), strength);
   }
 
+  /*
+   * Fork (kavo91): a picture of the clip's first frame, a .jpg beside the .mp4 of the same
+   * name, is shown while the clip loads, so Home is not black for those seconds; the clip
+   * starts on that same frame. A clip without one loads as before.
+   */
+  function showWallPoster(video, source, strength, loadedAt) {
+    var poster = /\.mp4(\?|$)/i.test(source) ? source.replace(/\.mp4(\?|$)/i, '.jpg$1') : '';
+    video.poster = '';
+    if (!poster || !(strength > 0)) return;
+    var img = new Image();
+    img.onload = function () {
+      if (wallVideoLoadedAt !== loadedAt || wallVideoPlaying) return;
+      video.poster = poster;
+      wallVideoShow(strength);
+    };
+    img.src = poster;
+  }
   function playWallVideo(index, strength, startAt) {
     if (!wallVideoEl || !wallVideoSources.length) return;
     // The next clip, or one tried after an error, waits too while the preview has the decoder.
@@ -5478,6 +5495,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wallVideoHide();
     video.muted = true;
     wallVideoLoadedAt = Date.now();
+    showWallPoster(video, source, strength, wallVideoLoadedAt);
     wallVideoPlaying = false;
     video.onplaying = function () { wallVideoPlaying = true; };
     video.oncanplay = function () {
