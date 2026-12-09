@@ -5248,16 +5248,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           document.documentElement.classList.contains('resting') || previewHoldsVideo() || wallVideoIdle()) {
         unloadWallVideo();
         if (anim.style !== 'off' || !wallVideoSources.length) wallVideoKey = '';
-        for (var blankVideo = 0; blankVideo < videoLayers.length; blankVideo++) { videoLayers[blankVideo].style.opacity = 0; videoLayers[blankVideo].style.backgroundImage = ''; }
+        for (var blankVideo = 1; blankVideo < videoLayers.length; blankVideo++) { videoLayers[blankVideo].style.opacity = 0; videoLayers[blankVideo].style.backgroundImage = ''; }
         // Fork (kavo91): while a preview has the decoder, the clip's first-frame picture
         // stays as a still background instead of black.
-        var still = anim.style === 'off' && wallAvailable && !document.hidden && previewHoldsVideo() &&
-          !document.documentElement.classList.contains('resting') ? wallPosterUrl(wallVideoSources[wallVideoIndex >= 0 ? wallVideoIndex : 0]) : '';
-        if (still && videoLayers.length && slot.strength > 0) {
-          videoLayers[0].style.backgroundImage = 'url("' + still + '")';
-          videoLayers[0].style.opacity = 1;
-          if ($('wallShade')) $('wallShade').style.opacity = 1 - slot.strength;
-        }
+        if (anim.style === 'off' && wallAvailable && wallVideoSources.length && !document.hidden && previewHoldsVideo() &&
+            !document.documentElement.classList.contains('resting')) wallStillOn(slot.strength);
+        else wallStillOff(true);
         return;
       }
       var videoKey = wallVideoRevision;
@@ -5281,11 +5277,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           if (resumed && typeof resumed.catch === 'function') resumed.catch(function () {});
         }
       }
-      for (var v = 0; v < videoLayers.length; v++) { videoLayers[v].style.opacity = 0; videoLayers[v].style.backgroundImage = ''; }
+      // Fork (kavo91): the still stays under the video, so a reload or a restart shows it, not black.
+      for (var v = 1; v < videoLayers.length; v++) { videoLayers[v].style.opacity = 0; videoLayers[v].style.backgroundImage = ''; }
+      wallStillOn(slot.strength);
       wallShown = null;
       return;
     }
     unloadWallVideo();
+    wallStillOff();
     wallVideoKey = '';
     var picture = shuffled && anim.style === 'off' && wallAvailable ? shufflePick() : null;
     if (anim.style !== 'off' || !wallAvailable || (shuffled ? !picture : wallSlots && !wallSlots[slot.key])) {
@@ -5347,7 +5346,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   }
   function wallVideoHide() {
     var shade = $('wallShade');
-    if (shade) shade.style.opacity = 1;
+    if (shade) shade.style.opacity = wallStillShown ? 1 - wallStillStrength : 1;
     if (wallVideoEl) wallVideoEl.style.visibility = 'hidden';
   }
 
@@ -5478,6 +5477,37 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * name, is shown while the clip loads, so Home is not black for those seconds; the clip
    * starts on that same frame. A clip without one loads as before.
    */
+  /*
+   * Fork (kavo91): the current clip's first-frame picture, on the first .layer under the
+   * video, shown at once (no fade) and dimmed by the shade like the video. Black shows only
+   * where a clip has no picture.
+   */
+  var wallStillShown = '', wallStillStrength = 1;
+  function wallStillOn(strength) {
+    var layer = document.querySelector('#wall .layer');
+    var url = wallPosterUrl(wallVideoSources[wallVideoIndex >= 0 ? wallVideoIndex : 0]);
+    if (!layer || !url || !(strength > 0)) return wallStillOff(true);
+    wallStillStrength = strength;
+    if (wallStillShown !== url) {
+      layer.style.webkitTransition = 'none';
+      layer.style.transition = 'none';
+      layer.style.backgroundImage = 'url("' + url + '")';
+      wallStillShown = url;
+    }
+    layer.style.opacity = 1;
+    var shade = $('wallShade');
+    if (shade && (!wallVideoEl || wallVideoEl.style.visibility !== 'visible')) shade.style.opacity = 1 - strength;
+  }
+  // force: the video path, where the first layer must never keep a picture slot's image.
+  function wallStillOff(force) {
+    var layer = document.querySelector('#wall .layer');
+    if (!layer || (!wallStillShown && !force)) return;
+    layer.style.opacity = 0;
+    layer.style.backgroundImage = '';
+    layer.style.webkitTransition = '';
+    layer.style.transition = '';
+    wallStillShown = '';
+  }
   function wallPosterUrl(source) {
     return typeof source === 'string' && /\.mp4(\?|$)/i.test(source) ? source.replace(/\.mp4(\?|$)/i, '.jpg$1') : '';
   }
