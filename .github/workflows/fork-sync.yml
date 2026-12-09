@@ -100,7 +100,7 @@ jobs:
             echo "Fork changes on top:"
             git log --no-merges --format='- %s' "upstream/main..HEAD~1"
           } > notes.md
-          gh release create "v$v" --title "v$v" --notes-file notes.md --target "$(git rev-parse HEAD)"
+          gh release create "v$v" --repo "$GITHUB_REPOSITORY" --title "v$v" --notes-file notes.md --target "$(git rev-parse HEAD)"
 
       - name: push the merge even without a release
         if: steps.ver.outputs.skip == '1' && steps.merge.outputs.changed == '1'
@@ -111,4 +111,4 @@ jobs:
         run: |
           why="a check failed"
           [ '${{ steps.merge.outputs.conflict }}' = '1' ] && why="upstream main no longer merges cleanly into $BRANCH"
-          gh issue create --title "Fork sync stopped: $why" --body "The daily fork sync stopped: $why. Nothing was released, so TVs stay on the last fork release. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. If the push was refused because upstream changed a workflow file, add a FORK_PAT secret (a token with the workflow scope)."
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "Fork sync stopped: $why" --body "The daily fork sync stopped: $why. Nothing was released, so TVs stay on the last fork release. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. If the push was refused because upstream changed a workflow file, add a FORK_PAT secret (a token with the workflow scope)."
