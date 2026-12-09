@@ -5084,7 +5084,48 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     preview = { wall: /^[a-z]+$/.test(String(p.wall || '')) ? p.wall : undefined,
                 hour: /^\d{1,2}$/.test(String(p.hour || '')) ? p.hour : undefined };
   }
+  /* Fork (kavo91): with the owner's own pictures and a weather place set, follow the real
+   * sun there (sunrise equation) through eight phases; a phase without a picture falls
+   * back to its nearest of the four standard ones. With no place, the hour slots as before. */
+  function sunAt() {
+    var p = layout && layout.weatherPlace;
+    return p && typeof p.lat === 'number' && typeof p.lon === 'number' ? p : null;
+  }
+  var SUN_PHASES = { night: 0.55, dawn: 0.6, sunrise: 0.68, morning: 0.7, afternoon: 0.62, late: 0.65, evening: 0.72, dusk: 0.66 };
+  var SUN_FALLBACK = { dawn: 'night', sunrise: 'morning', late: 'afternoon', dusk: 'evening' };
+  function sunRiseSet(now) {
+    var rad = Math.PI / 180, day = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    var n = Math.round(day.getTime() / 86400000 + 2440587.5 - 2451545 + 0.0008);
+    var at = sunAt(), js = n - at.lon / 360, m = (357.5291 + 0.98560028 * js) % 360;
+    var c = 1.9148 * Math.sin(m * rad) + 0.02 * Math.sin(2 * m * rad) + 0.0003 * Math.sin(3 * m * rad);
+    var l = (m + c + 180 + 102.9372) % 360;
+    var transit = 2451545 + js + 0.0053 * Math.sin(m * rad) - 0.0069 * Math.sin(2 * l * rad);
+    var dec = Math.asin(Math.sin(l * rad) * Math.sin(23.4397 * rad)), lat = at.lat * rad;
+    var w = Math.acos((Math.sin(-0.833 * rad) - Math.sin(lat) * Math.sin(dec)) / (Math.cos(lat) * Math.cos(dec))) / rad;
+    var ms = function (j) { return (j - 2440587.5) * 86400000; };
+    return { up: ms(transit - w / 360), down: ms(transit + w / 360) };
+  }
+  function sunPhase(now) {
+    var s = sunRiseSet(now), t = now.getTime(), min = 60000;
+    if (t < s.up - 60 * min) return 'night';
+    if (t < s.up - 15 * min) return 'dawn';
+    if (t < s.up + 30 * min) return 'sunrise';
+    if (t < s.up + 120 * min) return 'morning';
+    if (t < s.down - 120 * min) return 'afternoon';
+    if (t < s.down - 30 * min) return 'late';
+    if (t < s.down + 15 * min) return 'evening';
+    if (t < s.down + 50 * min) return 'dusk';
+    return 'night';
+  }
+  function sunSlot() {
+    var now = new Date();
+    if (preview.hour !== undefined) now.setHours(+preview.hour % 24, 0, 0, 0);
+    var key = preview.wall && SUN_PHASES[preview.wall] ? preview.wall : sunPhase(now);
+    if (wallSlots && !wallSlots[key] && SUN_FALLBACK[key]) key = SUN_FALLBACK[key];
+    return { key: key, strength: SUN_PHASES[key] };
+  }
   function wallSlot() {
+    if (wallChoice === 'own' && sunAt()) return sunSlot();
     if (preview.wall) for (var i = 1; i < WALL_SLOTS.length; i++) if (WALL_SLOTS[i].key === preview.wall) return WALL_SLOTS[i];
     var h = preview.hour !== undefined ? +preview.hour % 24 : new Date().getHours(), slot = WALL_SLOTS[0];
     for (var j = 0; j < WALL_SLOTS.length; j++) if (WALL_SLOTS[j].from <= h) slot = WALL_SLOTS[j];
@@ -5445,6 +5486,9 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       var playing = video.play();
       if (playing && typeof playing.catch === 'function') playing.catch(wallVideoHide);
     };
+    /* Fork (kavo91): a single clip loops seamlessly instead of dipping to black. */
+    var loopOne = wallVideoSources.length === 1;
+    video.loop = loopOne;
     video.onended = function () { playWallVideo(nextWallVideoIndex(), wallSlot().strength); };
     video.ontimeupdate = function () {
       var points = item.pointsOfInterest || [], caption = item.title || '', time = video.currentTime || 0;
@@ -5457,7 +5501,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
         clearWallCaption();
       }
       // Faded out over its last moments, so the next one loading is a dip to black rather than a cut.
-      if (wallVideoPlaying && video.duration && video.duration - time < WALL_VIDEO_FADE_S) wallVideoShow(0);
+      if (!loopOne && wallVideoPlaying && video.duration && video.duration - time < WALL_VIDEO_FADE_S) wallVideoShow(0);
     };
     video.onerror = function () {
       wallVideoHide();

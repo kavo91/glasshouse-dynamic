@@ -15,6 +15,8 @@ var msg = require('./say').msg;
 var fetchMod = require('./fetch');
 
 var SLOTS = ['morning', 'afternoon', 'evening', 'night'];
+// Fork (kavo91): extra sun-phase pictures for the owner's own set, shown by Home when a weather place is set.
+var SUN_SLOTS = ['dawn', 'sunrise', 'late', 'dusk'];
 // webOS web apps render at 1920x1080 (home-app/appinfo.json), so larger adds nothing on screen.
 var MAX_WIDTH = 1920, MAX_HEIGHT = 1080;
 var uploadsDir = '/var/lib/tvweb/home-wallpaper-uploads';
@@ -232,7 +234,7 @@ function shufflePictures() {
 
 function status() {
   var slots = {}, revision = [choice], pictures = shufflePictures();
-  SLOTS.forEach(function (key) {
+  SLOTS.concat(SUN_SLOTS).forEach(function (key) {
     var file = image(key), st = null;
     try { if (file) st = fs.statSync(file); } catch (e) {}
     slots[key] = !!st;
@@ -316,7 +318,7 @@ function shuffleFile(id) {
  */
 function image(key, id) {
   if (key === 'shuffle') return shuffleFile(id);
-  if (SLOTS.indexOf(key) === -1 || choice === 'black' || choice === 'shuffle') return null;
+  if ((SLOTS.indexOf(key) === -1 && !(choice === 'own' && SUN_SLOTS.indexOf(key) !== -1)) || choice === 'black' || choice === 'shuffle') return null;
   var file = choice === 'own' ? path.join(uploadsDir, key + '.jpg') : setFile(choice, key);
   try { if (fs.statSync(file).isFile()) return file; } catch (e) {}
   return null;
