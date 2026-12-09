@@ -1,0 +1,114 @@
+# Fork (kavo91): every day, merge upstream main into this branch, run the checks,
+# and publish a release the TVs' updater takes (server/lib/updater.js UPDATE_REPO).
+# Version: upstream's TVWEB_VERSION plus a fourth part counting this fork's builds of
+# it, so 0.168.0.1 ranks above upstream 0.168.0 and below 0.169.0. The bump lives
+# only in the tagged release commit, never on the branch, so merges never conflict
+# on it. A merge conflict or a failed check opens an issue and publishes nothing.
+name: Fork sync
+
+on:
+  schedule:
+    - cron: '17 18 * * *'   # 04:17 in Brisbane
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fork-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BRANCH: mitch
+      UPSTREAM: https://github.com/rorygallagher2024/glasshouse.git
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: mitch
+          fetch-depth: 0
+          token: ${{ secrets.FORK_PAT || github.token }}
+
+      - name: merge upstream main
+        id: merge
+        run: |
+          git config user.name 'fork-sync'
+          git config user.email 'fork-sync@users.noreply.github.com'
+          git remote add upstream "$UPSTREAM"
+          git fetch --tags upstream main
+          before=$(git rev-parse HEAD)
+          if ! git merge --no-edit upstream/main; then
+            git merge --abort || true
+            echo "conflict=1" >> "$GITHUB_OUTPUT"
+            exit 1
+          fi
+          echo "changed=$([ "$before" = "$(git rev-parse HEAD)" ] && echo 0 || echo 1)" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: work out the release
+        id: ver
+        run: |
+          base=$(sed -n "s/^var TVWEB_VERSION = '\([^']*\)';.*/\1/p" server/tvweb.js)
+          last=$(git tag -l "v$base.*" | sort -V | tail -1)
+          if [ -n "$last" ] && [ "$(git rev-parse "$last^")" = "$(git rev-parse HEAD)" ]; then
+            echo "Nothing new since $last"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          n=$(( ${last##*.} + 1 )); [ -z "$last" ] && n=1
+          echo "version=$base.$n" >> "$GITHUB_OUTPUT"
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+
+      - name: stamp the version in a release commit
+        if: steps.ver.outputs.skip != '1'
+        run: |
+          v='${{ steps.ver.outputs.version }}'
+          sed -i "s/^var TVWEB_VERSION = '[^']*';/var TVWEB_VERSION = '$v';/" server/tvweb.js
+          git commit -qam "Release v$v"
+
+      - name: checks
+        if: steps.ver.outputs.skip != '1'
+        run: npm ci && bash scripts/check-all.sh
+
+      - name: push the branch, tag and publish
+        if: steps.ver.outputs.skip != '1'
+        run: |
+          v='${{ steps.ver.outputs.version }}'
+          git push origin "HEAD~1:refs/heads/$BRANCH"
+          git tag "v$v"
+          git push origin "v$v"
+          upstream=$(git rev-parse --short upstream/main)
+          {
+            echo "Glasshouse ${{ steps.ver.outputs.base }} from upstream main ($upstream), with this fork's changes."
+            echo
+            echo "## Details"
+            echo
+            echo "Upstream changes since the last fork release:"
+            prev=$(git tag -l 'v*.*.*.*' | sort -V | grep -v "^v$v$" | tail -1)
+            if [ -n "$prev" ]; then
+              git log --no-merges --format='- %s' "$prev..upstream/main" | head -40
+            else
+              echo "- first fork release"
+            fi
+            echo
+            echo "Fork changes on top:"
+            git log --no-merges --format='- %s' "upstream/main..HEAD~1"
+          } > notes.md
+          gh release create "v$v" --title "v$v" --notes-file notes.md --target "$(git rev-parse HEAD)"
+
+      - name: push the merge even without a release
+        if: steps.ver.outputs.skip == '1' && steps.merge.outputs.changed == '1'
+        run: git push origin "HEAD:refs/heads/$BRANCH"
+
+      - name: open an issue when it fails
+        if: failure()
+        run: |
+          why="a check failed"
+          [ '${{ steps.merge.outputs.conflict }}' = '1' ] && why="upstream main no longer merges cleanly into $BRANCH"
+          gh issue create --title "Fork sync stopped: $why" --body "The daily fork sync stopped: $why. Nothing was released, so TVs stay on the last fork release. Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}. If the push was refused because upstream changed a workflow file, add a FORK_PAT secret (a token with the workflow scope)."
