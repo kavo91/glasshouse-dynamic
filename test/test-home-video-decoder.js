@@ -47,7 +47,7 @@ var timers = [];
 var wall = fakeVideo(), preview = fakeVideo(), caption = { textContent: 'Above the bay' };
 var run = sandbox({
   wall: wall, preview: preview, caption: caption,
-  wallChoice: 'video', wallVideoNeedsRestart: false, walls: 0,
+  wallChoice: 'video', wallVideoNeedsRestart: false, walls: 0, previewSharesWall: false,
   setTimeout: function (fn) { timers.push(fn); }
 },
   'var wallVideoEl = wall, tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream };' +
@@ -114,7 +114,7 @@ var noteStart = src.indexOf('  function noteWallVideoOutput(onScreen) {');
 var noteEnd = src.indexOf('\n  }\n', noteStart);
 assert.ok(noteStart !== -1, 'noteWallVideoOutput is in home.html');
 var outPreview = fakeVideo();
-var runOut = sandbox({ preview: outPreview, wallVideoPlaying: true, wallVideoOffScreen: 0, wallVideoNeedsRestart: false,
+var runOut = sandbox({ preview: outPreview, previewSharesWall: false, wallVideoPlaying: true, wallVideoOffScreen: 0, wallVideoNeedsRestart: false,
   document: { documentElement: { classList: { contains: function () { return false; } } } } },
   'var tilePreview = { gen: 0, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream };' +
   'function $() { return preview; }' + src.slice(start, src.indexOf('  function unloadWallVideo')) +

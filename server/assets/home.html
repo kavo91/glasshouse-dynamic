@@ -3422,6 +3422,12 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   var PREVIEW_START_MS = 4000;
   // How long an input or channel waits after the video background lets the decoder go.
   var PREVIEW_HANDOFF_MS = 400;
+  /*
+   * Fork (kavo91): an HDMI input is passed through, not decoded, so its preview is first
+   * tried with the video background still playing. If it fails, or shows nothing within
+   * PREVIEW_SHARE_MS, the background lets the decoder go as before and the input opens again.
+   */
+  var PREVIEW_SHARE_INPUTS = true, PREVIEW_SHARE_MS = 2500, previewSharesWall = false;
   var PREVIEW_SIGNAL_MS = 1000;
   var PREVIEW_SIGNAL_TRIES = 3;
   // A G3's decoder had no format for an HD channel 1.8 s after the picture
@@ -3600,6 +3606,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     // Hiding the element keeps the input, tuner or stream; emptied and loaded, it lets it go.
     if (v.getAttribute('src') !== null) v.removeAttribute('src');
     try { v.load(); } catch (e) {}
+    if (!keepWall) previewSharesWall = false;
     if (!keepWall) wallVideoResume();
   }
 
@@ -3768,6 +3775,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       };
       v.onerror = function () {
         if (!current()) return;
+        if (previewSharesWall) return stopSharing();
         if (retried) return blankPreview();
         retried = true;
         // Let go and open again, with the background still away.
@@ -3784,7 +3792,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       tilePreview.opening = gen;
       setTimeout(open, PREVIEW_HANDOFF_MS);
     };
-    if (wallVideoYield()) afterHandoff();
+    var stopSharing = function () {
+      previewSharesWall = false;
+      releaseVideo(true);
+      clearTimeout(tilePreview.timer);
+      tilePreview.timer = setTimeout(function () { if (current() && !tilePreview.playing) blankPreview(); }, PREVIEW_START_MS + 2 * PREVIEW_HANDOFF_MS);
+      if (wallVideoYield()) afterHandoff();
+      else open();
+    };
+    previewSharesWall = PREVIEW_SHARE_INPUTS && !!target.port && wallChoice === 'video';
+    if (previewSharesWall) {
+      open();
+      setTimeout(function () { if (current() && previewSharesWall && !tilePreview.playing) stopSharing(); }, PREVIEW_SHARE_MS);
+    } else if (wallVideoYield()) afterHandoff();
     else open();
     $('preview').className = 'on';
     tilePreview.inTile = inTile();
@@ -5325,6 +5345,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * again from the same video once the preview's is released.
    */
   function previewHoldsVideo() {
+    if (previewSharesWall) return false;
     var v = $('pvVideo');
     if (tilePreview.opening !== null && tilePreview.opening === tilePreview.gen) return true;
     /*
@@ -5519,7 +5540,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   function showWallPoster(video, source, strength, loadedAt) {
     var poster = wallPosterUrl(source);
     video.poster = '';
-    if (!poster || !(strength > 0)) return;
+    if (!poster || !(strength > 0) || wallStillShown) return;
     var img = new Image();
     img.onload = function () {
       if (wallVideoLoadedAt !== loadedAt || wallVideoPlaying) return;
@@ -5544,10 +5565,14 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     wallVideoLoadedAt = Date.now();
     showWallPoster(video, source, strength, wallVideoLoadedAt);
     wallVideoPlaying = false;
-    video.onplaying = function () { wallVideoPlaying = true; };
+    video.onplaying = function () {
+      wallVideoPlaying = true;
+      // Fork (kavo91): with the still under it, shown once frames are drawn, so a reload never flashes black.
+      if (wallStillShown) setTimeout(function () { if (wallVideoPlaying && wallVideoEl === video) wallVideoShow(strength); }, 300);
+    };
     video.oncanplay = function () {
       wallVideoFailures = 0;
-      wallVideoShow(strength);
+      if (!wallStillShown) wallVideoShow(strength);
       var playing = video.play();
       if (playing && typeof playing.catch === 'function') playing.catch(wallVideoHide);
     };

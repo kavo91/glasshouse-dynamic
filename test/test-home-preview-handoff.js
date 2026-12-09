@@ -41,7 +41,7 @@ function el() {
   return e;
 }
 
-function setup(wallLoaded) {
+function setup(wallLoaded, shareInputs) {
   timers = [];
   var pv = el(), wall = el(), els = { pvVideo: pv, preview: el(), now: el() };
   if (wallLoaded) wall.attrs.src = 'http://media.example/coast.mov';
@@ -67,6 +67,8 @@ function setup(wallLoaded) {
     between('  function previewHoldsVideo() {', '  /*\n   * How much of the wallpaper') +
     between('  // True when the background had a video loaded', '  var wallVideoFailures'));
   env.els = els;
+  // Upstream's handover; the fork's shared start is tested at the end.
+  if (!shareInputs) run('PREVIEW_SHARE_INPUTS = false');
   return { run: run, pv: pv, env: env };
 }
 // Runs the short timers set so far (the handoff, a resume), not the start's timeout.
@@ -122,5 +124,29 @@ assert.strictEqual(c.run('previewHoldsVideo()'), false, 'a stopped preview no lo
 tick();
 assert.strictEqual(c.pv.children.length, 0, 'a stopped preview is not opened');
 console.log('  ✓ a preview stopped in the wait is not opened');
+
+// Fork (kavo91): an HDMI input opens at once with the video background still playing.
+var d = setup(true, true);
+d.run('startPreview(' + JSON.stringify(hdmi) + ')');
+assert.strictEqual(d.run('unloads'), 0, 'the background keeps playing');
+assert.strictEqual(d.pv.children.length, 1, 'the input is opened in the same turn');
+assert.strictEqual(d.run('previewHoldsVideo()'), false, 'a shared preview does not stop the background');
+console.log('  ✓ an HDMI input first opens over the playing background');
+
+// It fails: the background lets go, and the input opens again after the wait.
+d.pv.onerror();
+assert.strictEqual(d.run('unloads'), 1, 'the background is let go');
+assert.strictEqual(d.run('blanks'), 0, 'the preview is not ended');
+tick();
+assert.strictEqual(d.pv.children.length, 1, 'the input is opened again');
+assert.strictEqual(d.run('previewHoldsVideo()'), true, 'and now holds the video');
+console.log('  ✓ a shared open that fails falls back to the handover');
+
+// No picture in time: the same fallback.
+var e = setup(true, true);
+e.run('startPreview(' + JSON.stringify(hdmi) + ')');
+timers.filter(function (x) { return x.ms === 2500; }).forEach(function (x) { x.fn(); });
+assert.strictEqual(e.run('unloads'), 1, 'the background is let go when no picture came');
+console.log('  ✓ a shared open with no picture in time falls back to the handover');
 
 console.log('test-home-preview-handoff.js passed');
