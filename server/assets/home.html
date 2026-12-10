@@ -5309,9 +5309,10 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
           if (resumed && typeof resumed.catch === 'function') resumed.catch(function () {});
         }
       }
-      // Fork (kavo91): the still stays under the video, so a reload or a restart shows it, not black.
+      // Fork (kavo91): the still covers a load or a restart, not black. On a G4 the still
+      // drew over the playing video (a frozen picture), so it fades once frames are drawn.
       for (var v = 1; v < videoLayers.length; v++) { videoLayers[v].style.opacity = 0; videoLayers[v].style.backgroundImage = ''; }
-      wallStillOn(slot.strength);
+      if (!wallVideoPlaying) wallStillOn(slot.strength);
       wallShown = null;
       return;
     }
@@ -5535,12 +5536,21 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
   // force: the video path, where the first layer must never keep a picture slot's image.
   function wallStillOff(force) {
     var layer = document.querySelector('#wall .layer');
-    if (!layer || (!wallStillShown && !force)) return;
+    if (!layer || (!wallStillShown && !force && !layer.classList.contains('still'))) return;
     layer.style.opacity = 0;
     layer.style.backgroundImage = '';
     layer.style.webkitTransition = '';
     layer.style.transition = '';
     layer.classList.remove('still');
+    wallStillShown = '';
+  }
+  // Once the video draws frames: the still fades out from over it, its picture kept for the fade.
+  function wallStillFade() {
+    var layer = document.querySelector('#wall .layer');
+    if (!layer || !wallStillShown) return;
+    layer.style.webkitTransition = '';
+    layer.style.transition = '';
+    layer.style.opacity = 0;
     wallStillShown = '';
   }
   function wallPosterUrl(source) {
@@ -5577,7 +5587,11 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     video.onplaying = function () {
       wallVideoPlaying = true;
       // Fork (kavo91): with the still under it, shown once frames are drawn, so a reload never flashes black.
-      if (wallStillShown) setTimeout(function () { if (wallVideoPlaying && wallVideoEl === video) wallVideoShow(strength); }, 300);
+      if (wallStillShown) setTimeout(function () {
+        if (!wallVideoPlaying || wallVideoEl !== video) return;
+        wallVideoShow(strength);
+        setTimeout(function () { if (wallVideoPlaying && wallVideoEl === video && !previewHoldsVideo()) wallStillFade(); }, 300);
+      }, 300);
     };
     video.oncanplay = function () {
       wallVideoFailures = 0;
