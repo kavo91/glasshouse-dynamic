@@ -61,14 +61,16 @@ function setup(wallLoaded, shareInputs) {
     'function blankPreview() { blanks++; releaseVideo(); }' +
     between('  var PREVIEW_START_MS', '  var PREVIEW_SIGNAL_MS') +
     'var PREVIEW_SIGNAL_TRIES = 3, PREVIEW_CHANNEL_INFO_MS = 1500;' +
-    'var tilePreview = { gen: 0, timer: null, playing: false, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream, releaseMse: function () {} };' +
-    between('  function releaseVideo(', '  function stopPreview()') +
+    'var tilePreview = { gen: 0, timer: null, playing: false, opening: null }, tvStream = { gen: 0, claim: -1, item: null }, iptv = { tvStream: tvStream, releaseMse: function () {}, player: { open: false }, stopTvStream: function () {} };' +
+    between('  function releaseVideo(', '  // keepWall: focus moved') +
+    'function parkPreview() {} function refreshPicture() {}' +
+    between('  function stopPreview(keepWall) {', '  /*\n   * A channel\'s format is polled') +
     between('  function startPreview(target) {', '  function checkSignal(') +
     between('  function previewHoldsVideo() {', '  /*\n   * How much of the wallpaper') +
     between('  // True when the background had a video loaded', '  var wallVideoFailures'));
   env.els = els;
   // Upstream's handover; the fork's shared start is tested at the end.
-  if (!shareInputs) run('PREVIEW_SHARE_INPUTS = false');
+  run('PREVIEW_SHARE_INPUTS = ' + !!shareInputs);
   return { run: run, pv: pv, env: env };
 }
 // Runs the short timers set so far (the handoff, a resume), not the start's timeout.
@@ -150,3 +152,18 @@ assert.strictEqual(e.run('unloads'), 1, 'the background is let go when no pictur
 console.log('  ✓ a shared open with no picture in time falls back to the handover');
 
 console.log('test-home-preview-handoff.js passed');
+
+// From one input tile to the next: the background is not loaded again between them.
+var f = setup(true);
+f.run('startPreview(' + JSON.stringify(hdmi) + ')');
+tick();
+f.run('tilePreview.target = ' + JSON.stringify(hdmi));
+f.run('stopPreview(true); tilePreview.opening = tilePreview.gen');
+tick();
+assert.strictEqual(f.run('walls'), 0, 'moving between input tiles leaves the background away');
+assert.strictEqual(f.run('previewHoldsVideo()'), true, 'the rest before the next preview counts as held');
+f.run('tilePreview.target = ' + JSON.stringify(hdmi));
+f.run('stopPreview()');
+tick();
+assert.strictEqual(f.run('walls'), 1, 'leaving the input row brings the background back');
+console.log('ALL test-home-preview-handoff.js tile-to-tile assertions passed!');

@@ -3427,7 +3427,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
    * tried with the video background still playing. If it fails, or shows nothing within
    * PREVIEW_SHARE_MS, the background lets the decoder go as before and the input opens again.
    */
-  var PREVIEW_SHARE_INPUTS = true, PREVIEW_SHARE_MS = 2500, previewSharesWall = false;
+  var PREVIEW_SHARE_INPUTS = false, PREVIEW_SHARE_MS = 2500, previewSharesWall = false;
   var PREVIEW_SIGNAL_MS = 1000;
   var PREVIEW_SIGNAL_TRIES = 3;
   // A G3's decoder had no format for an HD channel 1.8 s after the picture
@@ -3583,11 +3583,19 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
       }
       return;
     }
-    stopPreview();
+    /*
+     * From one input or channel tile to the next, the background is not
+     * loaded again in the rest between them: that reload was a flicker at
+     * every step along the row. It stays away, and counts as held, until the
+     * next preview opens.
+     */
+    var stay = !!next && !next.tv && !!tilePreview.target && !tilePreview.target.tv && wallChoice === 'video';
+    stopPreview(stay);
     if (!next) return;
     tilePreview.target = next;
     tilePreview.details = layout.picture === true;
     var gen = tilePreview.gen;
+    if (stay) tilePreview.opening = gen;
     // A stream opens a connection to the provider: a longer rest before it does.
     tilePreview.timer = setTimeout(function () { if (gen === tilePreview.gen) startPreview(next); }, next.tv ? TV_DWELL_MS : PREVIEW_DWELL_MS);
   }
@@ -3610,7 +3618,8 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     if (!keepWall) wallVideoResume();
   }
 
-  function stopPreview() {
+  // keepWall: focus moved to another previewed tile, so the background stays away.
+  function stopPreview(keepWall) {
     // The player's stream is the player's to stop.
     if (iptv.player.open) return;
     var shown = !!$('preview').className;
@@ -3623,7 +3632,7 @@ html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[l
     tilePreview.blank = false;
     tilePreview.info = null;
     if (wasTv) iptv.stopTvStream();
-    else releaseVideo();
+    else { previewSharesWall = false; releaseVideo(keepWall); }
     $('preview').className = '';
     $('now').className = '';
     parkPreview();
