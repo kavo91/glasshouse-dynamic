@@ -72,6 +72,8 @@ Add devices to the [Home Assistant bar](../../ha/control-bar.md) first, as the r
 | **CH+ / CH−** | Change brightness, speed, position or temperature |
 | Hold **OK** | Open the device's card |
 
+A blind at 0% shows **Closed** once Home Assistant confirms it has closed. The position slider still starts at zero.
+
 In Dynamic, a climate zone in `heat_cool` shows **On** on the tile. Hold **OK** to see the full mode.
 
 The card has every control the device offers and its last 24 hours. On a sensor's card, **Left** and **Right** change how far back it goes, up to 30 days.

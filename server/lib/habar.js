@@ -472,7 +472,8 @@ function tileFor(item, ent, err) {
     tile.adjustable = true;
     tile.pct = typeof attrs.current_position === 'number' ? Math.max(0, Math.min(100, Math.round(attrs.current_position))) : null;
     // A template, so that a page asking for its language gets the state translated in it too.
-    tile.valueText = tile.pct !== null
+    // Keep zero for the position slider. Only a settled, fully closed cover drops the percentage.
+    tile.valueText = tile.pct !== null && !(rawState === 'closed' && attrs.current_position === 0)
       ? msg('srv.habar.stateAt', '{state} \u00b7 {pct}%', { state: coverStateText(rawState), pct: tile.pct })
       : coverStateText(rawState);
     tile.canPosition = !!((attrs.supported_features || 0) & COVER_SET_POSITION);

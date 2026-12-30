@@ -642,6 +642,8 @@ nothing is opened with Home already in front.
 
 ## Home Assistant
 
+`test-habar-cover-position.js` checks the closed label, a zero slider position, moving blinds, partial opening, missing readings and view-only controls. A separate check uses a simulated cover to verify that pressing OK from closed requests opening.
+
 [`home-assistant.yml`](https://github.com/rorygallagher2024/glasshouse/blob/main/.github/workflows/home-assistant.yml) builds every discovery config the server can publish and
 runs each through Home Assistant's own validation (the media player's, which a
 separate integration reads, is left out), then checks that the volume
