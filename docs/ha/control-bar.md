@@ -29,7 +29,7 @@ It can show lights, switches, heating, fans, blinds, locks, media players, camer
 | Hold **OK** | Opens everything the device can do, and its last 24 hours |
 | **Back** | Closes it |
 
-Light tiles take less space on the bar. Scrolling follows the edge of each tile, including when lights sit next to larger controls.
+The bar fits eleven controls across. Add more and the bar scrolls to follow the selected tile.
 
 Fully closed blinds show **Closed**. When the blinds move or are partly open, the tile includes their position if available.
 

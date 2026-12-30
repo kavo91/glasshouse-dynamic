@@ -72,7 +72,7 @@ Add devices to the [Home Assistant bar](../../ha/control-bar.md) first, as the r
 | **CH+ / CH−** | Change brightness, speed, position or temperature |
 | Hold **OK** | Open the device's card |
 
-Light tiles are narrower so more controls fit on the row. Their brightness and colour buttons stay available.
+Up to eleven Home Assistant tiles fit across the row. Hold **OK** for the full device card.
 
 A blind at 0% shows **Closed** once Home Assistant confirms it has closed. The position slider still starts at zero.
 

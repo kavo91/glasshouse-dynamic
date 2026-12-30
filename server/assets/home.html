@@ -942,12 +942,14 @@ body.no-crossfade #wall .layer{-webkit-transition:none;transition:none}
 body.no-slide #finder,body.no-slide #folder,body.no-slide #folderGrid,body.no-slide #hits{-webkit-transition:none;transition:none}
 /* Outfit lacks Vietnamese horn and stacked-tone glyphs; use Manrope for text headings in Vietnamese. */
 html[lang="vi"] #srcTitle,html[lang="vi"] #plMode,html[lang="vi"] #pvMode,html[lang="vi"] #pvNameTitle,html[lang="vi"] .dev .nm,html[lang="vi"] #folder h2,html[lang="vi"] #fault h1,html[lang="vi"] #query,html[lang="vi"] .hit .ttl,html[lang="vi"] .tv .gname,html[lang="vi"] #bdName,html[lang="vi"] #pmsg b,html[lang="vi"] #clGroup,html[lang="vi"] #adder h2{font-family:'Manrope',sans-serif}
-/* Dynamic: compact light tiles keep the same height as climate and cover controls. */
-.tile.ha.dom-light{width:156px;padding-left:8px;padding-right:8px}
-.ha.dom-light .ha-nm{font-size:19px;letter-spacing:-.3px}
-.ha.dom-light .ha-ico{width:32px}
-.ha.dom-light .ha-steps button{width:30px;margin-right:0}
-.ha.dom-light .ha-steps button+button{margin-left:4px}
+/* Dynamic: fit eleven Home Assistant controls between the Home row gutters. */
+.tile.ha{width:148px;margin-right:6px;padding-left:7px;padding-right:7px}
+.tile.ha .ha-nm{font-size:18px;letter-spacing:-.3px;line-height:24px}
+.tile.ha .ha-val{font-size:19px;letter-spacing:-.2px;line-height:24px}
+.tile.ha .ha-sub{font-size:16px;line-height:20px}
+.tile.ha .ha-ico{width:32px;height:32px}
+.tile.ha .ha-steps button{width:29px;margin-right:0}
+.tile.ha .ha-steps button+button{margin-left:4px}
 </style>
 </head>
 <body>
