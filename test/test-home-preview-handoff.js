@@ -127,6 +127,27 @@ tick();
 assert.strictEqual(c.pv.children.length, 0, 'a stopped preview is not opened');
 console.log('  ✓ a preview stopped in the wait is not opened');
 
+// A moving track and the end of its frame see the same live tile.
+(function () {
+  var track = { style: {} }, positions = [], tile = {};
+  var dev = { x: 0, target: 32, max: 64, gv: 0, v: 0 };
+  var row = { querySelector: function () { return track; }, contains: function (el) { return el === tile; } };
+  var run = sandbox({
+    tracks: { dev: dev },
+    rowElOf: function () { return row; }, trackOf: function () { return dev; },
+    liveTile: tile, placeTilePreview: function (el) {
+      assert.strictEqual(el, tile);
+      positions.push(track.style.transform);
+    },
+    glide: null, lastFrame: 0, smoothScroll: false, renderWaiting: false, animating: true, settle: function () {}
+  }, between('  function paint(key', '  // Rows just rebuilt') +
+     between('  function tick(now)', '  /*\n   * Once a row has stopped'));
+  run('tick(16)');
+  assert.deepEqual(positions, ['translateX(-32px)'], 'one placement after the track moves');
+  run("tracks.dev.x = 12; paint('dev')");
+  assert.deepEqual(positions, ['translateX(-32px)', 'translateX(-12px)'], 'instant movement also places the preview');
+})();
+
 // Fork (kavo91): an HDMI input opens at once with the video background still playing.
 var d = setup(true, true);
 d.run('startPreview(' + JSON.stringify(hdmi) + ')');
@@ -151,8 +172,6 @@ timers.filter(function (x) { return x.ms === 2500; }).forEach(function (x) { x.f
 assert.strictEqual(e.run('unloads'), 1, 'the background is let go when no picture came');
 console.log('  ✓ a shared open with no picture in time falls back to the handover');
 
-console.log('test-home-preview-handoff.js passed');
-
 // From one input tile to the next: the background is not loaded again between them.
 var f = setup(true);
 f.run('startPreview(' + JSON.stringify(hdmi) + ')');
@@ -166,4 +185,4 @@ f.run('tilePreview.target = ' + JSON.stringify(hdmi));
 f.run('stopPreview()');
 tick();
 assert.strictEqual(f.run('walls'), 1, 'leaving the input row brings the background back');
-console.log('ALL test-home-preview-handoff.js tile-to-tile assertions passed!');
+console.log('test-home-preview-handoff.js passed');
