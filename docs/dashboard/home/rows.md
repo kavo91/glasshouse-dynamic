@@ -72,6 +72,8 @@ Add devices to the [Home Assistant bar](../../ha/control-bar.md) first, as the r
 | **CH+ / CH−** | Change brightness, speed, position or temperature |
 | Hold **OK** | Open the device's card |
 
+Light tiles are narrower so more controls fit on the row. Their brightness and colour buttons stay available.
+
 A blind at 0% shows **Closed** once Home Assistant confirms it has closed. The position slider still starts at zero.
 
 In Dynamic, a climate zone in `heat_cool` shows **On** on the tile. Hold **OK** to see the full mode.

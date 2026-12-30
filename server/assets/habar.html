@@ -130,6 +130,13 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
 .tone-black #row .tile.focus.dom-light .meter-fill{background:#f5b82e!important}
 .tone-black #row .tile.focus.dom-climate .meter-fill{background:#47b6f5}
 .tone-black #row .tile.focus.dom-cover .meter-fill{background:#b4adff}
+/* Dynamic: leave room for the focused light's colour and brightness buttons. */
+.tile.dom-light{width:168px;padding-left:10px;padding-right:10px}
+.tile.dom-light .nm{font-size:19px;letter-spacing:-.3px}
+.tile.dom-light .ico{width:36px;height:36px}
+.tile.dom-light .ico svg{width:26px;height:26px}
+.tile.dom-light .top{height:50px}
+.tile.dom-light .arrows button{width:32px;height:32px;padding:0}
 </style>
 <!-- ?r=2: the card files were once held a day (lib/routes.js), so a new address leaves an old copy behind. -->
 <link rel="stylesheet" href="/assets/ha-card.css?r=3">
@@ -402,12 +409,17 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     }
     return '<div class="' + tileClass(tile, i) + '" data-i="' + i + '">' + inner + '</div>';
   }
-  // All entity tiles have the same fixed width. Only the empty message is wider.
-  var tileWidth = 0, tileStep = 0, maxShift = 0;
+  // Cache each edge once. Light tiles are narrower than other entities.
+  var tileLefts = [], tileRights = [], maxShift = 0;
   function measureRow(nodes) {
-    tileWidth = nodes.length ? nodes[0].offsetWidth : 0;
-    tileStep = nodes.length > 1 ? nodes[1].offsetLeft - nodes[0].offsetLeft : 0;
-    var total = tileStep * (nodes.length - 1) + tileWidth;
+    tileLefts = [];
+    tileRights = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var left = nodes[i].offsetLeft;
+      tileLefts.push(left);
+      tileRights.push(left + nodes[i].offsetWidth);
+    }
+    var total = tileRights.length ? tileRights[tileRights.length - 1] : 0;
     maxShift = Math.max(0, total - ROOM);
     var side = Math.round((1920 - Math.min(ROOM, total)) / 2);
     $('bar').style.left = $('bar').style.right = (side - 32) + 'px';
@@ -420,11 +432,20 @@ html,body{width:1920px;height:1080px;background:transparent;overflow:hidden;font
     $('row').style.webkitTransform = $('row').style.transform = 'translateX(' + (-shift) + 'px)';
   }
   function scrollToFocus() {
-    scrollTo(focus * tileStep + tileWidth - ROOM);
+    scrollTo((tileRights[focus] || 0) - ROOM);
   }
   function slide(dir) {
-    if (maxShift) scrollTo(shift + dir * tileStep);
-    else if (focus + dir >= 0 && focus + dir < tiles.length) setFocus(focus + dir, true);
+    if (!maxShift) {
+      if (focus + dir >= 0 && focus + dir < tiles.length) setFocus(focus + dir, true);
+      return;
+    }
+    var next = dir > 0 ? maxShift : 0;
+    for (var i = 0; i < tileLefts.length; i++) {
+      var at = tileLefts[i];
+      if (dir > 0 && at > shift) { next = at; break; }
+      if (dir < 0 && at < shift) next = at;
+    }
+    scrollTo(next);
   }
   function render(skipScroll) {
     var rowEl = $('row');
